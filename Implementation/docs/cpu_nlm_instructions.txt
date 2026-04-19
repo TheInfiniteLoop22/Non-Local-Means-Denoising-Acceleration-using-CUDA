@@ -1,0 +1,102 @@
+CPU IMPLEMENTATION — NON-LOCAL MEANS (NLM)
+
+GOAL
+----
+Implement the canonical NLM algorithm using NumPy.
+
+STEPS TO IMPLEMENT
+------------------
+
+1. FILE UPLOAD
+--------------
+Use Google Colab file picker:
+- Upload boat.512.tiff
+
+2. LOAD IMAGE
+--------------
+- Use cv2.imread(path, GRAYSCALE)
+- Convert to float32
+- Normalize to [0,1]
+
+3. ADD GAUSSIAN NOISE
+---------------------
+- sigma = 25
+- Convert sigma to normalized scale: sigma / 255
+- Add noise using np.random.normal
+- Clip values to [0,1]
+
+4. DEFINE PARAMETERS
+--------------------
+PATCH_SIZE = 7
+SEARCH_SIZE = 21
+H = 10.0
+
+f = PATCH_SIZE // 2
+t = SEARCH_SIZE // 2
+
+5. PADDING
+----------
+- Use np.pad with mode='reflect'
+- pad size = f + t
+
+6. GAUSSIAN PATCH KERNEL
+------------------------
+- Create 2D Gaussian kernel of size (PATCH_SIZE x PATCH_SIZE)
+- Center-weighted
+- Normalize kernel (sum = 1)
+
+7. CORE NLM ALGORITHM
+---------------------
+For each pixel (i, j):
+
+    - Extract reference patch P(i)
+    - Initialize:
+        weight_sum = 0
+        pixel_sum = 0
+
+    For each pixel (j) in search window:
+
+        - Extract comparison patch
+        - Compute distance:
+            d = sum( gaussian_kernel * (patch1 - patch2)^2 )
+
+        - Compute weight:
+            w = exp( -d / h^2 )
+
+        - Accumulate:
+            weight_sum += w
+            pixel_sum += w * pixel_value
+
+    - Normalize:
+        output(i,j) = pixel_sum / weight_sum
+
+8. TIMING
+---------
+- Use time.time() before and after execution
+
+9. OUTPUT
+---------
+- Display denoised image
+- Print execution time
+
+10. METRICS (OPTIONAL HERE OR LATER)
+-----------------------------------
+Compute:
+- MSE
+- PSNR
+- SSIM
+- MAE
+- RMSE
+
+IMPORTANT NOTES
+---------------
+- This implementation will be VERY SLOW (expected)
+- Do NOT optimize — this is the baseline
+- Use float32 everywhere
+- Ensure no division by zero (weight_sum > 0)
+
+EXPECTED RESULT
+---------------
+- Smooth denoised image
+- High computation time
+- Reference output for GPU comparison

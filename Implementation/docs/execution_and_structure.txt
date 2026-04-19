@@ -1,0 +1,191 @@
+EXECUTION ENVIRONMENT AND PROJECT STRUCTURE SPECIFICATION
+
+PURPOSE
+-------
+This document defines:
+- Where code runs
+- How files are handled
+- What each notebook must contain
+
+This must be followed exactly to avoid runtime issues in Google Colab.
+
+------------------------------------------------------------
+1. EXECUTION ENVIRONMENT
+------------------------------------------------------------
+Platform: Google Colab
+
+IMPORTANT CHARACTERISTICS:
+- Each notebook runs in an isolated runtime
+- Files are NOT shared across notebooks
+- Files are NOT persistent unless downloaded or re-uploaded
+- Working directory is typically: /content/
+
+CONCLUSION:
+-----------
+Each notebook MUST be fully self-contained.
+
+------------------------------------------------------------
+2. FILE HANDLING RULE (CRITICAL)
+------------------------------------------------------------
+Each notebook MUST:
+
+1. Use file picker to upload required input(s)
+2. NOT rely on files created by another notebook
+3. Perform its own preprocessing
+
+DO NOT:
+- Assume data/ folder already exists
+- Assume results/ folder persists
+- Assume previous outputs are available
+
+------------------------------------------------------------
+3. NOTEBOOK STRUCTURE (MANDATORY)
+------------------------------------------------------------
+
+There are 3 main notebooks:
+
+1. 01_preprocessing.ipynb
+2. 02_cpu_nlm.ipynb
+3. 03_gpu_nlm.ipynb
+
+Each notebook must follow:
+
+    Step 1: Upload image using file picker
+    Step 2: Load image (grayscale)
+    Step 3: Normalize to [0,1]
+    Step 4: Add Gaussian noise (sigma = 25)
+
+Then:
+    - CPU notebook → run NLM (CPU)
+    - GPU notebook → run NLM (CUDA)
+
+------------------------------------------------------------
+4. IMAGE HANDLING
+------------------------------------------------------------
+Input image:
+- boat.512.tiff
+
+Loading:
+    cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+
+Normalization:
+    img = img.astype(float32) / 255.0
+
+Noise:
+    sigma = 25
+    sigma_normalized = sigma / 255.0
+
+    noise = np.random.normal(0, sigma_normalized, shape)
+    noisy = clip(img + noise, 0, 1)
+
+IMPORTANT:
+----------
+The SAME noisy image generation logic must be used in both CPU and GPU notebooks.
+
+------------------------------------------------------------
+5. DIRECTORY USAGE
+------------------------------------------------------------
+Even though folders may be created:
+
+    data/
+    results/
+
+They are OPTIONAL and LOCAL to runtime.
+
+Do not depend on them across notebooks.
+
+------------------------------------------------------------
+6. OUTPUT REQUIREMENTS
+------------------------------------------------------------
+
+Each notebook must:
+
+CPU:
+- Display denoised image
+- Print execution time
+
+GPU:
+- Display denoised image
+- Print execution time
+
+OPTIONAL:
+- Save output image locally
+- Download using files.download()
+
+------------------------------------------------------------
+7. METRICS (FINAL NOTEBOOK OR INLINE)
+------------------------------------------------------------
+Metrics to compute:
+
+- MSE
+- PSNR
+- SSIM
+- MAE
+- RMSE
+
+These require:
+- Original image (clean)
+- Noisy image
+- Denoised output
+
+------------------------------------------------------------
+8. IMPLEMENTATION CONSTRAINTS
+------------------------------------------------------------
+
+STRICT RULES:
+
+- Follow nlm_algorithm_spec.txt exactly
+- Use float32 everywhere
+- Use reflect padding
+- Do not change parameter values
+- Do not optimize CPU version
+
+------------------------------------------------------------
+9. GPU IMPLEMENTATION NOTES
+------------------------------------------------------------
+
+- Use Numba CUDA or CUDA C
+- Each thread handles one pixel
+- Same logic as CPU
+- No approximations
+
+------------------------------------------------------------
+10. COMMON ERRORS TO AVOID
+------------------------------------------------------------
+
+1. File not found:
+   → Always upload using file picker
+
+2. dtype mismatch:
+   → Always convert to float32
+
+3. wrong normalization:
+   → Must be [0,1]
+
+4. missing padding:
+   → Always use reflect padding
+
+5. different CPU/GPU logic:
+   → Must be identical
+
+------------------------------------------------------------
+11. EXECUTION FLOW SUMMARY
+------------------------------------------------------------
+
+For EACH notebook:
+
+    Upload image
+    ↓
+    Load image
+    ↓
+    Normalize
+    ↓
+    Add noise
+    ↓
+    Run algorithm (CPU/GPU)
+    ↓
+    Show result
+
+------------------------------------------------------------
+END OF DOCUMENT
+------------------------------------------------------------

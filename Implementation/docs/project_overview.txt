@@ -1,0 +1,67 @@
+PROJECT: Non-Local Means (NLM) Denoising — CPU vs GPU Study
+
+OBJECTIVE
+---------
+Implement and compare Non-Local Means denoising using:
+1. CPU (NumPy baseline)
+2. GPU (CUDA / Numba naive implementation)
+
+The goal is to analyze:
+- Execution time
+- Denoising quality (PSNR, SSIM, etc.)
+- Speedup (CPU vs GPU)
+
+IMPORTANT CONSTRAINT
+--------------------
+Each notebook runs independently in Google Colab.
+Therefore:
+- Image loading and preprocessing MUST be repeated in both CPU and GPU notebooks.
+- No reliance on saved intermediate files across notebooks.
+
+DATASET
+-------
+Input image:
+- boat.512.tiff (grayscale, 512x512)
+
+PROCESS FLOW (PER NOTEBOOK)
+---------------------------
+1. Upload image using file picker
+2. Load image (grayscale)
+3. Normalize to float32 [0,1]
+4. Add Gaussian noise (sigma = 25)
+5. Run NLM (CPU or GPU)
+6. Compute metrics
+7. Display results
+
+FIXED PARAMETERS
+----------------
+Patch size:        7  (f = 3)
+Search window:     21 (t = 10)
+Filtering parameter h: 10.0
+Noise sigma:       25.0
+
+CRITICAL RULE
+-------------
+CPU and GPU implementations MUST:
+- Use identical parameters
+- Use identical padding (reflect)
+- Use identical patch distance formula
+- Use identical normalization
+
+Otherwise results are invalid.
+
+EXPECTED OUTPUT
+---------------
+- Denoised image
+- Execution time
+- Metrics:
+    PSNR
+    SSIM
+- Speedup
+
+FINAL COMPARISON
+----------------
+Compare:
+- CPU vs GPU execution time
+- Quality metrics (should be nearly identical)
+- Speedup ratio

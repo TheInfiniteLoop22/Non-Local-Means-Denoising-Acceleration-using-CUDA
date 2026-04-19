@@ -1,0 +1,163 @@
+NON-LOCAL MEANS (NLM) — ALGORITHM SPECIFICATION
+
+PURPOSE
+-------
+This document defines the EXACT algorithm to be implemented for both CPU and GPU versions.
+This must be followed strictly to ensure consistency and correctness.
+
+------------------------------------------------------------
+1. INPUT
+------------------------------------------------------------
+- Grayscale image I of size (H, W)
+- Image must be float32 normalized to [0,1]
+
+------------------------------------------------------------
+2. PARAMETERS (FIXED)
+------------------------------------------------------------
+PATCH_SIZE = 7        → f = 3
+SEARCH_SIZE = 21      → t = 10
+H = 10.0              → filtering parameter
+
+Derived:
+- Patch = (2f + 1) × (2f + 1)
+- Search window = (2t + 1) × (2t + 1)
+
+------------------------------------------------------------
+3. PADDING
+------------------------------------------------------------
+- Use reflect padding
+- Padding size = f + t
+
+This ensures valid patch extraction at borders.
+
+------------------------------------------------------------
+4. PATCH REPRESENTATION
+------------------------------------------------------------
+Each pixel (i, j) has a patch P(i, j):
+
+P(i, j) = square region centered at (i, j)
+Size = PATCH_SIZE × PATCH_SIZE
+
+------------------------------------------------------------
+5. GAUSSIAN PATCH KERNEL
+------------------------------------------------------------
+Create a 2D Gaussian kernel G of size PATCH_SIZE × PATCH_SIZE:
+
+    G(x, y) = exp(-(x^2 + y^2) / (2 * sigma_patch^2))
+
+Where:
+    sigma_patch = f / 2
+
+Normalize:
+    sum(G) = 1
+
+This kernel weights central pixels more strongly.
+
+------------------------------------------------------------
+6. PATCH DISTANCE FUNCTION
+------------------------------------------------------------
+Distance between two patches P(i) and P(j):
+
+    d(i, j) = sum( G * (P(i) - P(j))^2 )
+
+IMPORTANT:
+- Element-wise difference
+- Square it
+- Multiply by Gaussian kernel
+- Sum all values
+
+NO square root is used.
+
+------------------------------------------------------------
+7. WEIGHT FUNCTION
+------------------------------------------------------------
+Weight between pixels:
+
+    w(i, j) = exp( -d(i, j) / (H^2) )
+
+Where:
+- H controls smoothing strength
+
+------------------------------------------------------------
+8. NORMALIZATION
+------------------------------------------------------------
+For each pixel (i, j):
+
+    C(i) = sum over search window of w(i, j)
+
+Final weight:
+
+    w_norm(i, j) = w(i, j) / C(i)
+
+------------------------------------------------------------
+9. FINAL OUTPUT
+------------------------------------------------------------
+Denoised value:
+
+    NL(i) = sum( w_norm(i, j) * I(j) )
+
+Equivalent implementation:
+
+    NL(i) = pixel_sum / weight_sum
+
+------------------------------------------------------------
+10. COMPLETE ALGORITHM
+------------------------------------------------------------
+For each pixel (i, j):
+
+    1. Extract reference patch P(i, j)
+
+    2. Initialize:
+        weight_sum = 0
+        pixel_sum = 0
+
+    3. For each pixel (ni, nj) in search window:
+
+        a. Extract comparison patch P(ni, nj)
+
+        b. Compute distance:
+            d = sum( G * (P(i) - P(j))^2 )
+
+        c. Compute weight:
+            w = exp( -d / H^2 )
+
+        d. Accumulate:
+            weight_sum += w
+            pixel_sum += w * I(ni, nj)
+
+    4. Normalize:
+        output(i, j) = pixel_sum / weight_sum
+
+------------------------------------------------------------
+11. IMPLEMENTATION RULES (CRITICAL)
+------------------------------------------------------------
+- Use float32 everywhere
+- Use reflect padding only
+- Use SAME Gaussian kernel in CPU and GPU
+- Do NOT approximate or skip steps
+- Do NOT vectorize away logic (CPU baseline must be explicit)
+
+------------------------------------------------------------
+12. COMPLEXITY
+------------------------------------------------------------
+Time complexity:
+
+    O(H * W * SEARCH_SIZE^2 * PATCH_SIZE^2)
+
+This is intentionally slow for CPU baseline.
+
+------------------------------------------------------------
+13. CORRECTNESS CHECK
+------------------------------------------------------------
+CPU and GPU outputs must:
+
+- Look visually similar
+- Have nearly identical PSNR and SSIM
+- Shld show some gain in metrics which is reasonable.
+
+If not:
+→ Implementation is incorrect
+
+------------------------------------------------------------
+END OF SPEC
+------------------------------------------------------------

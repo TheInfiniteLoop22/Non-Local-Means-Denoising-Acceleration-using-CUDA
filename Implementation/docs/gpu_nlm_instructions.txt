@@ -1,0 +1,93 @@
+GPU IMPLEMENTATION — NAIVE NLM (CUDA / NUMBA)
+
+GOAL
+----
+Implement the SAME NLM algorithm using GPU parallelization.
+
+IMPORTANT
+---------
+This is a NAIVE GPU version:
+- No shared memory optimization
+- No advanced tuning
+- Focus is correctness + parallelism
+
+STEPS
+-----
+
+1. FILE UPLOAD + PREPROCESSING
+------------------------------
+Repeat EXACT SAME steps as CPU:
+- Upload image
+- Normalize
+- Add Gaussian noise
+
+This ensures both implementations use identical input.
+
+2. PARAMETERS
+-------------
+Same as CPU:
+PATCH_SIZE = 7
+SEARCH_SIZE = 21
+H = 10.0
+
+3. THREAD MAPPING
+-----------------
+- Each GPU thread handles ONE pixel
+- Grid covers entire image
+
+4. KERNEL LOGIC
+---------------
+Inside CUDA kernel:
+
+For pixel (i, j):
+
+    - Extract reference patch
+    - Loop over search window
+    - Compute patch distance
+    - Compute weight
+    - Accumulate weighted sum
+    - Normalize
+
+Same formula as CPU.
+
+5. MEMORY USAGE
+---------------
+- Input image → global memory
+- Output image → global memory
+- No shared memory (naive version)
+
+6. TIMING
+---------
+- Use CUDA events OR time.time()
+
+7. OUTPUT
+---------
+- Copy result back to CPU
+- Display image
+
+CRITICAL RULE
+-------------
+GPU must produce SAME result as CPU (within tolerance)
+
+If PSNR differs significantly:
+→ implementation is incorrect
+
+EXPECTED BEHAVIOR
+-----------------
+- Faster than CPU
+- Still not extremely fast (due to naive design)
+- Same visual output
+
+ANALYSIS POINTS
+---------------
+- Speedup vs CPU
+- Memory bottlenecks
+- Redundant patch computations
+
+OPTIONAL IMPROVEMENTS (DO NOT IMPLEMENT NOW)
+--------------------------------------------
+- Shared memory tiling
+- Precomputed patches
+- Search window reduction
+
+These can be discussed in report.
